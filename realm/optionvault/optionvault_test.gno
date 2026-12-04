@@ -48,6 +48,22 @@ func assertPanics(t *testing.T, label string, fn func()) {
 	}
 }
 
+func assertPurePanics(t *testing.T, label string, fn func()) {
+	t.Helper()
+	panicked := false
+	func() {
+		defer func() {
+			if recover() != nil {
+				panicked = true
+			}
+		}()
+		fn()
+	}()
+	if !panicked {
+		t.Fatalf("expected pure panic for %s, but succeeded", label)
+	}
+}
+
 func fundSend(addr address, ugnot int64) {
 	testing.SetOriginCaller(addr)
 	if ugnot > 0 {
@@ -601,13 +617,13 @@ func TestMulDiv128BitOverflowSafetyAndRenderRoutes(cur realm, t *testing.T) {
 	if got := MulDivInt64(5000000000000, 3000000000000, 1500000000000); got != 10000000000000 {
 		t.Fatalf("unexpected large MulDivInt64 result: %d", got)
 	}
-	assertPanics(t, "MulDiv zero denom", func() {
+	assertPurePanics(t, "MulDiv zero denom", func() {
 		MulDivInt64(10, 10, 0)
 	})
-	assertPanics(t, "MulDiv negative input", func() {
+	assertPurePanics(t, "MulDiv negative input", func() {
 		MulDivInt64(-1, 10, 2)
 	})
-	assertPanics(t, "MulDiv int64 result overflow", func() {
+	assertPurePanics(t, "MulDiv int64 result overflow", func() {
 		MulDivInt64(MaxInt64, 2, 1)
 	})
 
